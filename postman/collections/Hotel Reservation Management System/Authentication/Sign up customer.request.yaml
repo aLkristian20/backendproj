@@ -1,0 +1,29 @@
+$kind: http-request
+url: "{{baseUrl}}/auth/register"
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{customerEmail}}",
+      "password": "{{customerPassword}}",
+      "firstName": "Demo",
+      "lastName": "Customer",
+      "phone": "09171234567"
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const suffix = String(Date.now());
+      pm.collectionVariables.set('customerEmail', 'demo.' + suffix + '@example.test');
+      pm.collectionVariables.set('customerPassword', 'Hotel' + suffix + 'A!');
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Customer account created', () => pm.response.to.have.status(201));
+      const body = pm.response.json();
+      pm.test('Response contains customer role', () => pm.expect(body.role).to.eql('customer'));
+    language: text/javascript
+order: 1000

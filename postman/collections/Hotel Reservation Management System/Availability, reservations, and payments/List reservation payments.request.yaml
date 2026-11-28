@@ -1,0 +1,6 @@
+$kind: http-request
+url: "{{baseUrl}}/reservations/{{reservationId}}/payments"
+method: GET
+headers:
+  Authorization: Bearer {{customerToken}}
+order: 7000

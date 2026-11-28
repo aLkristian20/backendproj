@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/room-types/{{roomTypeId}}"
+method: PATCH
+headers:
+  Authorization: Bearer {{adminToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "description": "Updated by Postman"
+    }
+order: 4000

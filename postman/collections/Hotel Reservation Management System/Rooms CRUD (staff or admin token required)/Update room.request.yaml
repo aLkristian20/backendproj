@@ -1,0 +1,13 @@
+$kind: http-request
+url: "{{baseUrl}}/rooms/{{roomId}}"
+method: PATCH
+headers:
+  Authorization: Bearer {{staffToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "floorNumber": 2
+    }
+order: 4000

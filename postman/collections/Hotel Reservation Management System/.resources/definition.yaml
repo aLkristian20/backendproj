@@ -1,0 +1,44 @@
+$kind: collection
+variables:
+  - key: baseUrl
+    value: "{{baseUrl}}"
+    disabled: false
+  - key: customerEmail
+    value: ""
+    disabled: false
+  - key: customerPassword
+    value: ""
+    disabled: false
+  - key: customerToken
+    secret: true
+    disabled: false
+  - key: staffToken
+    secret: true
+    disabled: false
+  - key: adminToken
+    value: ""
+    disabled: false
+  - key: roomTypeId
+    value: ""
+    disabled: false
+  - key: roomId
+    value: ""
+    disabled: false
+  - key: reservationId
+    value: ""
+    disabled: false
+  - key: paymentId
+    value: ""
+    disabled: false
+  - key: checkInDate
+    value: ""
+    disabled: false
+  - key: checkOutDate
+    value: ""
+    disabled: false
+  - key: roomSuffix
+    value: ""
+    disabled: false
+  - key: testSuffix
+    value: ""
+    disabled: false

@@ -1,0 +1,81 @@
+{
+  "info": {
+    "name": "Hotel Reservation Management System",
+    "description": "Postman requests for the implemented HRRMS API. Set adminToken/staffToken from provisioned accounts. Run requests in order and use an available roomTypeId and roomId for booking flows.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    { "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const start = new Date();", "start.setDate(start.getDate() + 30);", "const end = new Date(start);", "end.setDate(end.getDate() + 2);", "const ymd = (d) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');", "pm.collectionVariables.set('checkInDate', ymd(start));", "pm.collectionVariables.set('checkOutDate', ymd(end));", "pm.collectionVariables.set('roomSuffix', String(Date.now()).slice(-8));"] } },
+    { "listen": "test", "script": { "type": "text/javascript", "exec": ["let expected = 200;", "if (pm.request.method === 'POST' && !pm.request.url.toString().includes('/auth/login')) expected = 201;", "if (pm.request.method === 'PATCH') expected = 200;", "if (pm.request.method === 'DELETE') expected = pm.request.url.toString().includes('/payments') ? 204 : (pm.request.url.toString().includes('/rooms/') && !pm.request.url.toString().includes('/reservations/') ? 409 : (pm.request.url.toString().includes('/room-types/') ? 409 : 204));", "pm.test('Expected HTTP status ' + expected, () => pm.response.to.have.status(expected));"] } }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:3000/api/v1" },
+    { "key": "customerEmail", "value": "" },
+    { "key": "customerPassword", "value": "" },
+    { "key": "customerToken", "value": "" },
+    { "key": "staffToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "roomTypeId", "value": "1" },
+    { "key": "roomId", "value": "1" },
+    { "key": "reservationId", "value": "" },
+    { "key": "paymentId", "value": "" },
+    { "key": "checkInDate", "value": "" },
+    { "key": "checkOutDate", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Authentication",
+      "item": [
+        {
+          "name": "Sign up customer",
+          "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["const suffix = String(Date.now());", "pm.collectionVariables.set('customerEmail', 'demo.' + suffix + '@example.test');", "pm.collectionVariables.set('customerPassword', 'Hotel' + suffix + 'A!');"] } }, { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Customer account created', () => pm.response.to.have.status(201));", "const body = pm.response.json();", "pm.test('Response contains customer role', () => pm.expect(body.role).to.eql('customer'));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\",\n  \"firstName\": \"Demo\",\n  \"lastName\": \"Customer\",\n  \"phone\": \"09171234567\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/register" }
+        },
+        {
+          "name": "Login customer",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Login successful', () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.collectionVariables.set('customerToken', body.accessToken);", "pm.test('Bearer token returned', () => pm.expect(body.tokenType).to.eql('Bearer'));"] } }],
+          "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/auth/login" }
+        },
+        {
+          "name": "Protected current user (customer token)",
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Protected access succeeds', () => pm.response.to.have.status(200));"] } }],
+          "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/auth/me" }
+        }
+      ]
+    },
+    {
+      "name": "Room types CRUD (admin token required)",
+      "item": [
+        { "name": "Create room type", "event": [{ "listen": "prerequest", "script": { "type": "text/javascript", "exec": ["pm.collectionVariables.set('testSuffix', String(Date.now()));"] } }, { "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('roomTypeId', pm.response.json().roomTypeId);"] } }], "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"typeName\": \"Postman Test {{testSuffix}}\",\n  \"description\": \"Temporary test room type\",\n  \"pricePerNight\": 125.00,\n  \"capacity\": 2\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/room-types" } },
+        { "name": "List room types", "request": { "method": "GET", "url": "{{baseUrl}}/room-types" } },
+        { "name": "Read room type", "request": { "method": "GET", "url": "{{baseUrl}}/room-types/{{roomTypeId}}" } },
+        { "name": "Update room type", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"description\": \"Updated by Postman\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/room-types/{{roomTypeId}}" } }
+      ]
+    },
+    {
+      "name": "Rooms CRUD (staff or admin token required)",
+      "item": [
+        { "name": "Create room", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('roomId', pm.response.json().roomId);"] } }], "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"roomNumber\": \"PM{{roomSuffix}}\",\n  \"roomTypeId\": {{roomTypeId}},\n  \"floorNumber\": 1\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/rooms" } },
+        { "name": "List rooms", "request": { "method": "GET", "url": "{{baseUrl}}/rooms" } },
+        { "name": "Read room", "request": { "method": "GET", "url": "{{baseUrl}}/rooms/{{roomId}}" } },
+        { "name": "Update room", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"floorNumber\": 2\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/rooms/{{roomId}}" } }
+      ]
+    },
+    {
+      "name": "Availability, reservations, and payments",
+      "item": [
+        { "name": "Search availability", "request": { "method": "GET", "url": "{{baseUrl}}/rooms/availability?checkInDate={{checkInDate}}&checkOutDate={{checkOutDate}}&guests=2" } },
+        { "name": "Create reservation (customer token)", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('reservationId', pm.response.json().reservationId);"] } }], "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"roomId\": {{roomId}},\n  \"checkInDate\": \"{{checkInDate}}\",\n  \"checkOutDate\": \"{{checkOutDate}}\",\n  \"numberOfGuests\": 2\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/reservations" } },
+        { "name": "List own reservations", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/reservations" } },
+        { "name": "Read reservation", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/reservations/{{reservationId}}" } },
+        { "name": "Update reservation dates/guests", "request": { "method": "PATCH", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"numberOfGuests\": 1\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/reservations/{{reservationId}}" } },
+        { "name": "Record payment (staff token)", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Created', () => pm.response.to.have.status(201));", "pm.collectionVariables.set('paymentId', pm.response.json().paymentId);"] } }], "request": { "method": "POST", "header": [{ "key": "Authorization", "value": "Bearer {{staffToken}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"amount\": 250.00,\n  \"paymentMethod\": \"cash\",\n  \"paymentStatus\": \"pending\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/reservations/{{reservationId}}/payments" } },
+        { "name": "List reservation payments", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/reservations/{{reservationId}}/payments" } },
+        { "name": "Read payment", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/payments/{{paymentId}}" } },
+        { "name": "Cancel reservation", "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{customerToken}}" }], "url": "{{baseUrl}}/reservations/{{reservationId}}" } },
+        { "name": "Delete room (expected 409 after reservation history)", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Historical room deletion is blocked', () => pm.response.to.have.status(409));"] } }], "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/rooms/{{roomId}}" } },
+        { "name": "Delete room type (expected 409 while room references it)", "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Referenced room type deletion is blocked', () => pm.response.to.have.status(409));"] } }], "request": { "method": "DELETE", "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }], "url": "{{baseUrl}}/room-types/{{roomTypeId}}" } }
+      ]
+    }
+  ]
+}

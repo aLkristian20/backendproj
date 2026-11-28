@@ -1,0 +1,21 @@
+$kind: http-request
+url: '{{baseUrl}}/rooms/availability?checkInDate={{checkInDate}}&checkOutDate={{checkOutDate}}&guests=2'
+method: GET
+queryParams:
+  - key: checkInDate
+    value: '{{checkInDate}}'
+  - key: checkOutDate
+    value: '{{checkOutDate}}'
+  - key: guests
+    value: '2'
+scripts:
+  - type: beforeRequest
+    code: |-
+      const start = new Date();
+      start.setDate(start.getDate() + 30);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 2);
+      pm.collectionVariables.set('checkInDate', start.toISOString().slice(0, 10));
+      pm.collectionVariables.set('checkOutDate', end.toISOString().slice(0, 10));
+    language: text/javascript
+order: 1000

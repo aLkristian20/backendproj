@@ -1,0 +1,10 @@
+$kind: http-request
+url: "{{baseUrl}}/rooms/{{roomId}}"
+method: DELETE
+headers:
+  Authorization: Bearer {{adminToken}}
+scripts:
+  - type: afterResponse
+    code: pm.test('Historical room deletion is blocked', () => pm.response.to.have.status(409));
+    language: text/javascript
+order: 10000

@@ -1,0 +1,14 @@
+$kind: http-request
+name: Update reservation dates/guests
+url: "{{baseUrl}}/reservations/{{reservationId}}"
+method: PATCH
+headers:
+  Authorization: Bearer {{customerToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "numberOfGuests": 1
+    }
+order: 5000

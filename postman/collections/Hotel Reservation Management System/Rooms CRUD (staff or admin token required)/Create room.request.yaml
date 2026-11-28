@@ -1,0 +1,27 @@
+$kind: http-request
+url: '{{baseUrl}}/rooms'
+method: POST
+headers:
+  Authorization: 'Bearer {{staffToken}}'
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"roomNumber":"PM{{roomSuffix}}","roomTypeId":1,"floorNumber":1}'
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set('roomSuffix', String(Date.now()).slice(-8));
+      const roomTypeId = Number(pm.collectionVariables.get('roomTypeId'));
+      const body = {
+        roomNumber: 'PM' + pm.collectionVariables.get('roomSuffix'),
+        roomTypeId: roomTypeId,
+        floorNumber: 1
+      };
+      pm.request.body.update({ mode: 'raw', raw: JSON.stringify(body) });
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Created', () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('roomId', pm.response.json().roomId);
+    language: text/javascript
+order: 1000

@@ -1,0 +1,41 @@
+$kind: http-request
+url: "{{baseUrl}}/reservations"
+method: POST
+headers:
+  Authorization: Bearer {{customerToken}}
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "roomId": {{roomId}},
+      "checkInDate": "{{checkInDate}}",
+      "checkOutDate": "{{checkOutDate}}",
+      "numberOfGuests": 2
+    }
+scripts:
+  - type: beforeRequest
+    code: |-
+      const start = new Date();
+      start.setDate(start.getDate() + 30);
+      const end = new Date(start);
+      end.setDate(end.getDate() + 2);
+      const checkIn = start.toISOString().slice(0, 10);
+      const checkOut = end.toISOString().slice(0, 10);
+      pm.collectionVariables.set('checkInDate', checkIn);
+      pm.collectionVariables.set('checkOutDate', checkOut);
+      const roomId = Number(pm.collectionVariables.get('roomId'));
+      const body = {
+        roomId: roomId,
+        checkInDate: checkIn,
+        checkOutDate: checkOut,
+        numberOfGuests: 2
+      };
+      pm.request.body.update({ mode: 'raw', raw: JSON.stringify(body) });
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test('Created', () => pm.response.to.have.status(201));
+      pm.collectionVariables.set('reservationId', pm.response.json().reservationId);
+    language: text/javascript
+order: 2000
